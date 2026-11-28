@@ -1,7 +1,7 @@
 
 extends Node3D
 
-const TEAM_NAMES := [
+const TEAM_NAMES: Array[String] = [
 	"العراق 🇮🇶",
 	"البرازيل 🇧🇷",
 	"الأرجنتين 🇦🇷",
@@ -12,18 +12,18 @@ const TEAM_NAMES := [
 	"ليفربول"
 ]
 
-var home_team := "العراق 🇮🇶"
-var away_team := "البرازيل 🇧🇷"
+var home_team: String = "العراق 🇮🇶"
+var away_team: String = "البرازيل 🇧🇷"
 
-var home_score := 0
-var away_score := 0
-var round_number := 1
-var is_shooting := false
+var home_score: int = 0
+var away_score: int = 0
+var round_number: int = 1
+var is_shooting: bool = false
 
-var shot_start := Vector2.ZERO
-var shot_end := Vector2.ZERO
-var shot_target := Vector3.ZERO
-var shot_was_goal := false
+var shot_start: Vector2 = Vector2.ZERO
+var shot_end: Vector2 = Vector2.ZERO
+var shot_target: Vector3 = Vector3.ZERO
+var shot_was_goal: bool = false
 
 var ball: MeshInstance3D
 var keeper: Node3D
@@ -48,8 +48,8 @@ func _ready() -> void:
 
 
 func _build_world() -> void:
-	var env := WorldEnvironment.new()
-	var environment := Environment.new()
+	var env: WorldEnvironment = WorldEnvironment.new()
+	var environment: Environment = Environment.new()
 
 	environment.background_mode = Environment.BG_SKY
 	environment.sky = Sky.new()
@@ -61,13 +61,13 @@ func _build_world() -> void:
 	env.environment = environment
 	add_child(env)
 
-	var sun := DirectionalLight3D.new()
+	var sun: DirectionalLight3D = DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-48, -25, 0)
 	sun.light_energy = 1.3
 	sun.shadow_enabled = true
 	add_child(sun)
 
-	var field := _make_box(
+	var field: MeshInstance3D = _make_box(
 		"Pitch",
 		Vector3(34, 0.25, 48),
 		Vector3(0, -0.2, -8),
@@ -75,8 +75,8 @@ func _build_world() -> void:
 	)
 	add_child(field)
 
-	for z in range(-28, 14, 8):
-		var stripe := _make_box(
+	for z: int in range(-28, 14, 8):
+		var stripe: MeshInstance3D = _make_box(
 			"GrassStripe",
 			Vector3(34, 0.012, 4),
 			Vector3(0, -0.065, z),
@@ -84,28 +84,28 @@ func _build_world() -> void:
 		)
 		add_child(stripe)
 
-	var goal_mat := _material(Color(0.92, 0.96, 1.0))
+	var goal_mat: StandardMaterial3D = _material(Color(0.92, 0.96, 1.0))
 
 	_add_box(Vector3(0, 3, -29), Vector3(12, 0.22, 0.22), goal_mat)
 	_add_box(Vector3(-6, 1.5, -29), Vector3(0.22, 3, 0.22), goal_mat)
 	_add_box(Vector3(6, 1.5, -29), Vector3(0.22, 3, 0.22), goal_mat)
 
-	for x in range(-5, 6, 2):
+	for x: int in range(-5, 6, 2):
 		_add_box(
 			Vector3(x, 1.5, -31.08),
 			Vector3(0.035, 3, 0.035),
 			goal_mat
 		)
 
-	for y in range(4):
+	for y: int in range(4):
 		_add_box(
 			Vector3(0, y, -31.08),
 			Vector3(12, 0.035, 0.035),
 			goal_mat
 		)
 
-	for side in [-1, 1]:
-		var stand := _make_box(
+	for side: int in [-1, 1]:
+		var stand: MeshInstance3D = _make_box(
 			"Stand",
 			Vector3(8, 5, 34),
 			Vector3(side * 18, 2, -8),
@@ -113,10 +113,10 @@ func _build_world() -> void:
 		)
 		add_child(stand)
 
-		for row in range(6):
-			for col in range(16):
-				var crowd := MeshInstance3D.new()
-				var sphere := SphereMesh.new()
+		for row: int in range(6):
+			for col: int in range(16):
+				var crowd: MeshInstance3D = MeshInstance3D.new()
+				var sphere: SphereMesh = SphereMesh.new()
 
 				sphere.radius = 0.12
 				sphere.height = 0.24
@@ -128,7 +128,7 @@ func _build_world() -> void:
 					-23 + row * 1.1
 				)
 
-				var colors := [
+				var colors: Array[Color] = [
 					Color("#e6d3aa"),
 					Color("#d9534f"),
 					Color("#e8e8e8"),
@@ -141,7 +141,7 @@ func _build_world() -> void:
 
 				add_child(crowd)
 
-	var camera := Camera3D.new()
+	var camera: Camera3D = Camera3D.new()
 	camera.position = Vector3(0, 8.5, 9.5)
 	camera.rotation_degrees = Vector3(-14, 0, 0)
 	camera.current = true
@@ -162,7 +162,7 @@ func _build_players() -> void:
 	)
 	add_child(keeper)
 
-	var ball_mesh := SphereMesh.new()
+	var ball_mesh: SphereMesh = SphereMesh.new()
 	ball_mesh.radius = 0.32
 	ball_mesh.height = 0.64
 
@@ -176,11 +176,11 @@ func _build_players() -> void:
 
 
 func _make_player(color: Color, pos: Vector3) -> Node3D:
-	var player := Node3D.new()
+	var player: Node3D = Node3D.new()
 	player.position = pos
 
-	var body := MeshInstance3D.new()
-	var body_mesh := CapsuleMesh.new()
+	var body: MeshInstance3D = MeshInstance3D.new()
+	var body_mesh: CapsuleMesh = CapsuleMesh.new()
 
 	body_mesh.radius = 0.42
 	body_mesh.height = 1.55
@@ -191,8 +191,8 @@ func _make_player(color: Color, pos: Vector3) -> Node3D:
 
 	player.add_child(body)
 
-	var head := MeshInstance3D.new()
-	var head_mesh := SphereMesh.new()
+	var head: MeshInstance3D = MeshInstance3D.new()
+	var head_mesh: SphereMesh = SphereMesh.new()
 
 	head_mesh.radius = 0.28
 	head_mesh.height = 0.56
@@ -203,9 +203,9 @@ func _make_player(color: Color, pos: Vector3) -> Node3D:
 
 	player.add_child(head)
 
-	for side in [-1, 1]:
-		var leg := MeshInstance3D.new()
-		var leg_mesh := CylinderMesh.new()
+	for side: int in [-1, 1]:
+		var leg: MeshInstance3D = MeshInstance3D.new()
+		var leg_mesh: CylinderMesh = CylinderMesh.new()
 
 		leg_mesh.top_radius = 0.13
 		leg_mesh.bottom_radius = 0.16
@@ -221,15 +221,15 @@ func _make_player(color: Color, pos: Vector3) -> Node3D:
 
 
 func _build_ui() -> void:
-	var canvas := CanvasLayer.new()
+	var canvas: CanvasLayer = CanvasLayer.new()
 	add_child(canvas)
 
-	var hud := PanelContainer.new()
+	var hud: PanelContainer = PanelContainer.new()
 	hud.position = Vector2(18, 16)
 	hud.custom_minimum_size = Vector2(340, 58)
 	canvas.add_child(hud)
 
-	var hud_box := HBoxContainer.new()
+	var hud_box: HBoxContainer = HBoxContainer.new()
 	hud.add_child(hud_box)
 
 	score_label = Label.new()
@@ -247,37 +247,37 @@ func _build_ui() -> void:
 	overlay.custom_minimum_size = Vector2(440, 380)
 	canvas.add_child(overlay)
 
-	var vbox := VBoxContainer.new()
+	var vbox: VBoxContainer = VBoxContainer.new()
 	vbox.alignment = BoxContainer.ALIGNMENT_CENTER
 	overlay.add_child(vbox)
 
-	var title := Label.new()
+	var title: Label = Label.new()
 	title.text = "PENALTY ARENA 3D"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_font_size_override("font_size", 30)
 	vbox.add_child(title)
 
-	var intro := Label.new()
+	var intro: Label = Label.new()
 	intro.text = "اختر فريقك وخصمك ثم ابدأ ركلات الترجيح"
 	intro.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vbox.add_child(intro)
 
 	team_select = OptionButton.new()
 
-	for team in TEAM_NAMES:
+	for team: String in TEAM_NAMES:
 		team_select.add_item(team)
 
 	vbox.add_child(team_select)
 
 	opponent_select = OptionButton.new()
 
-	for team in TEAM_NAMES:
+	for team: String in TEAM_NAMES:
 		opponent_select.add_item(team)
 
 	opponent_select.select(1)
 	vbox.add_child(opponent_select)
 
-	var start_button := Button.new()
+	var start_button: Button = Button.new()
 	start_button.text = "ابدأ المباراة"
 	start_button.pressed.connect(_start_match)
 	vbox.add_child(start_button)
@@ -290,21 +290,21 @@ func _build_ui() -> void:
 
 
 func _start_match() -> void:
-	home_team = team_select.get_item_text(
-		team_select.selected
-	)
-
-	away_team = opponent_select.get_item_text(
-		opponent_select.selected
-	)
+	home_team = team_select.get_item_text(team_select.selected)
+	away_team = opponent_select.get_item_text(opponent_select.selected)
 
 	home_score = 0
 	away_score = 0
 	round_number = 1
+	is_shooting = false
+
+	ball.position = Vector3(0, 0.34, -9.5)
+	keeper.position = Vector3(0, 0, -26.3)
 
 	overlay.visible = false
-	_update_hud()
+	next_button.visible = false
 
+	_update_hud()
 	status_label.text = "  |  اسحب باتجاه المرمى"
 
 
@@ -323,33 +323,37 @@ func _input(event: InputEvent) -> void:
 		return
 
 	if event is InputEventScreenTouch:
-		if event.pressed:
-			shot_start = event.position
+		var touch: InputEventScreenTouch = event
+
+		if touch.pressed:
+			shot_start = touch.position
 		else:
-			shot_end = event.position
+			shot_end = touch.position
 			_take_shot(shot_start, shot_end)
 
 	elif event is InputEventMouseButton:
-		if event.button_index == MOUSE_BUTTON_LEFT:
-			if event.pressed:
-				shot_start = event.position
+		var mouse: InputEventMouseButton = event
+
+		if mouse.button_index == MOUSE_BUTTON_LEFT:
+			if mouse.pressed:
+				shot_start = mouse.position
 			else:
-				shot_end = event.position
+				shot_end = mouse.position
 				_take_shot(shot_start, shot_end)
 
 
 func _take_shot(from: Vector2, to: Vector2) -> void:
-	var delta := to - from
+	var delta: Vector2 = to - from
 
-	if delta.length() < 25:
+	if delta.length() < 25.0:
 		return
 
 	is_shooting = true
 
-	var horizontal := clamp(delta.x / 300.0, -1.0, 1.0)
-	var lift := clamp(abs(delta.y) / 240.0, 0.15, 1.0)
+	var horizontal: float = clampf(delta.x / 300.0, -1.0, 1.0)
+	var lift: float = clampf(absf(delta.y) / 240.0, 0.15, 1.0)
 
-	var target_x := horizontal * 5.0
+	var target_x: float = horizontal * 5.0
 
 	shot_target = Vector3(
 		target_x,
@@ -357,14 +361,14 @@ func _take_shot(from: Vector2, to: Vector2) -> void:
 		-29.2
 	)
 
-	var keeper_guess := randf_range(-5.2, 5.2)
-	var saved := abs(target_x - keeper_guess) < 1.0
+	var keeper_guess: float = randf_range(-5.2, 5.2)
+	var saved: bool = absf(target_x - keeper_guess) < 1.0
 
-	shot_was_goal = not saved and abs(target_x) < 5.6
+	shot_was_goal = not saved and absf(target_x) < 5.6
 
 	keeper.position.x = keeper_guess
 
-	if keeper_tween:
+	if keeper_tween != null and keeper_tween.is_running():
 		keeper_tween.kill()
 
 	keeper_tween = create_tween()
@@ -372,11 +376,11 @@ func _take_shot(from: Vector2, to: Vector2) -> void:
 	keeper_tween.tween_property(
 		keeper,
 		"position:x",
-		clamp(target_x, -5.2, 5.2),
+		clampf(target_x, -5.2, 5.2),
 		0.32
 	).set_trans(Tween.TRANS_BACK)
 
-	if ball_tween:
+	if ball_tween != null and ball_tween.is_running():
 		ball_tween.kill()
 
 	ball_tween = create_tween()
@@ -421,13 +425,13 @@ func _next_round() -> void:
 func _show_final_result() -> void:
 	overlay.visible = true
 
-	for child in overlay.get_children():
+	for child: Node in overlay.get_children():
 		child.queue_free()
 
-	var box := VBoxContainer.new()
+	var box: VBoxContainer = VBoxContainer.new()
 	overlay.add_child(box)
 
-	var result := Label.new()
+	var result: Label = Label.new()
 
 	result.text = "النتيجة النهائية\n%s %d - %d %s" % [
 		home_team,
@@ -440,15 +444,14 @@ func _show_final_result() -> void:
 	result.add_theme_font_size_override("font_size", 26)
 	box.add_child(result)
 
-	var again := Button.new()
+	var again: Button = Button.new()
 	again.text = "العب من جديد"
-
-	again.pressed.connect(
-		func():
-			get_tree().reload_current_scene()
-	)
-
+	again.pressed.connect(_restart_game)
 	box.add_child(again)
+
+
+func _restart_game() -> void:
+	get_tree().reload_current_scene()
 
 
 func _make_box(
@@ -457,11 +460,10 @@ func _make_box(
 	pos: Vector3,
 	color: Color
 ) -> MeshInstance3D:
-
-	var node := MeshInstance3D.new()
+	var node: MeshInstance3D = MeshInstance3D.new()
 	node.name = label
 
-	var mesh := BoxMesh.new()
+	var mesh: BoxMesh = BoxMesh.new()
 	mesh.size = box_size
 
 	node.mesh = mesh
@@ -476,10 +478,9 @@ func _add_box(
 	box_size: Vector3,
 	mat: Material
 ) -> void:
+	var node: MeshInstance3D = MeshInstance3D.new()
 
-	var node := MeshInstance3D.new()
-
-	var mesh := BoxMesh.new()
+	var mesh: BoxMesh = BoxMesh.new()
 	mesh.size = box_size
 
 	node.mesh = mesh
@@ -490,7 +491,7 @@ func _add_box(
 
 
 func _material(color: Color) -> StandardMaterial3D:
-	var mat := StandardMaterial3D.new()
+	var mat: StandardMaterial3D = StandardMaterial3D.new()
 
 	mat.albedo_color = color
 	mat.roughness = 0.82

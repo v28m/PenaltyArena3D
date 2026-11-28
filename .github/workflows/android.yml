@@ -14,23 +14,29 @@ jobs:
   build-apk:
     runs-on: ubuntu-22.04
 
-    container:
-      image: barichello/godot-ci:4.3
-
     steps:
+      # 1. Download project
       - name: Checkout project
         uses: actions/checkout@v4
         with:
           lfs: true
 
-      - name: Prepare Android SDK
+      # 2. Install Java 17
+      - name: Install Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      # 3. Install Android SDK
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK components
         run: |
-          export ANDROID_HOME=/usr/lib/android-sdk
-          export ANDROID_SDK_ROOT=$ANDROID_HOME
+          yes | sdkmanager --licenses
 
-          yes | sdkmanager --sdk_root="$ANDROID_HOME" --licenses
-
-          sdkmanager --sdk_root="$ANDROID_HOME" \
+          sdkmanager \
             "platform-tools" \
             "platforms;android-34" \
             "build-tools;34.0.0" \
@@ -38,7 +44,25 @@ jobs:
             "cmake;3.10.2.4988404" \
             "ndk;23.2.8568313"
 
-      - name: Install Godot Android export templates
+      # 4. Download Godot 4.3
+      - name: Install Godot 4.3
+        run: |
+          wget -q \
+            https://github.com/godotengine/godot-builds/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip \
+            -O /tmp/godot.zip
+
+          unzip -q /tmp/godot.zip -d /tmp/godot
+
+          chmod +x /tmp/godot/Godot_v4.3-stable_linux.x86_64
+
+          sudo mv \
+            /tmp/godot/Godot_v4.3-stable_linux.x86_64 \
+            /usr/local/bin/godot
+
+          godot --version
+
+      # 5. Install Godot Android export templates
+      - name: Install Android export templates
         run: |
           mkdir -p "$HOME/.local/share/godot/export_templates/4.3.stable"
 
@@ -47,7 +71,9 @@ jobs:
             -O /tmp/godot_templates.tpz
 
           mkdir -p /tmp/godot_templates
-          unzip -q /tmp/godot_templates.tpz -d /tmp/godot_templates
+
+          unzip -q /tmp/godot_templates.tpz \
+            -d /tmp/godot_templates
 
           cp -a /tmp/godot_templates/templates/. \
             "$HOME/.local/share/godot/export_templates/4.3.stable/"
@@ -55,14 +81,24 @@ jobs:
           echo "4.3.stable" > \
             "$HOME/.local/share/godot/export_templates/4.3.stable/version.txt"
 
-      - name: Configure Java and Android signing
+      # 6. Configure Android paths in Godot
+      - name: Configure Godot Android settings
         run: |
-          export JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64
-          export ANDROID_HOME=/usr/lib/android-sdk
-          export ANDROID_SDK_ROOT=$ANDROID_HOME
-
           mkdir -p "$HOME/.config/godot"
 
+          cat > "$HOME/.config/godot/editor_settings-4.3.tres" <<EOF
+          [gd_resource type="EditorSettings" format=3]
+
+          [resource]
+          export/android/java_sdk_path = "$JAVA_HOME"
+          export/android/android_sdk_path = "$ANDROID_HOME"
+          export/android/force_system_user = false
+          export/android/timestamping_authority_url = ""
+          EOF
+
+      # 7. Create debug signing key
+      - name: Create Android debug keystore
+        run: |
           keytool -genkeypair \
             -v \
             -keystore "$HOME/debug.keystore" \
@@ -74,34 +110,43 @@ jobs:
             -validity 10000 \
             -dname "CN=Android Debug,O=Android,C=US"
 
-          cat > "$HOME/.config/godot/editor_settings-4.3.tres" <<EOF
-          [gd_resource type="EditorSettings" format=3]
-
-          [resource]
-          export/android/java_sdk_path = "$JAVA_HOME"
-          export/android/android_sdk_path = "$ANDROID_HOME"
-          export/android/debug_keystore = "$HOME/debug.keystore"
-          export/android/debug_keystore_user = "androiddebugkey"
-          export/android/debug_keystore_pass = "android"
-          export/android/force_system_user = false
-          export/android/timestamping_authority_url = ""
-          EOF
-
+      # 8. Import project
       - name: Import Godot project
         run: |
           godot --headless --editor --path . --quit
 
+      # 9. Build APK
       - name: Build Android APK
         run: |
           mkdir -p build
 
-          godot --headless --path . \
+          export GODOT_ANDROID_KEYSTORE_DEBUG_PATH="$HOME/debug.keystore"
+          export GODOT_ANDROID_KEYSTORE_DEBUG_USER="androiddebugkey"
+          export GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD="android"
+
+          echo "Checking Android SDK..."
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          echo "JAVA_HOME=$JAVA_HOME"
+
+          test -f "$ANDROID_HOME/platform-tools/adb"
+          test -f "$HOME/debug.keystore"
+
+          echo "Starting APK export..."
+
+          godot --headless --verbose --path . \
             --export-debug "Android" \
             build/PenaltyArena3D.apk
 
+          test -f build/PenaltyArena3D.apk
+
+          echo "APK created successfully!"
+          ls -lh build/PenaltyArena3D.apk
+
+      # 10. Upload APK
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: PenaltyArena3D-APK
           path: build/PenaltyArena3D.apk
           if-no-files-found: error
+          retention-days: 14

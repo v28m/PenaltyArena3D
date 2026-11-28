@@ -1,5 +1,5 @@
 
-name: Build Penalty Arena Android
+name: Build Penalty Arena Android APK
 
 on:
   workflow_dispatch:
@@ -7,9 +7,13 @@ on:
     branches:
       - main
 
+permissions:
+  contents: read
+
 jobs:
   build-apk:
     runs-on: ubuntu-22.04
+
     container:
       image: barichello/godot-ci:4.3
 
@@ -19,23 +23,32 @@ jobs:
         with:
           lfs: true
 
-      - name: Prepare Android export
+      - name: Install Android SDK components
         run: |
-          mkdir -p ~/.config
-          mkdir -p ~/.local/share/godot/export_templates
-          mv /root/.config/godot ~/.config/godot
-          mv /root/.local/share/godot/export_templates/4.3.stable ~/.local/share/godot/export_templates/4.3.stable
+          yes | sdkmanager --licenses
+          sdkmanager "platforms;android-35" "build-tools;35.0.0"
 
-      - name: Import project
-        run: godot --headless --editor --path . --quit
+      - name: Configure Android environment
+        run: |
+          export JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64
+          export ANDROID_HOME=/usr/lib/android-sdk
+          export ANDROID_SDK_ROOT=$ANDROID_HOME
 
-      - name: Build APK
+          mkdir -p /root/.config/godot
+
+      - name: Import Godot project
+        run: |
+          godot --headless --editor --path . --quit
+
+      - name: Build Android APK
         run: |
           mkdir -p build
-          godot --headless --path . --verbose --export-debug "Android" build/PenaltyArena3D.apk
+          godot --headless --path . --verbose \
+          --export-debug "Android" build/PenaltyArena3D.apk
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: PenaltyArena3D-APK
           path: build/PenaltyArena3D.apk
+          if-no-files-found: error
